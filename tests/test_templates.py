@@ -174,3 +174,23 @@ def test_templates_with_environment(tmpdir: Path, test_client_factory: TestClien
     assert response.text == "<html>Hello, <a href='http://testserver/'>world</a></html>"
     assert response.template.name == "index.html"  # type: ignore
     assert set(response.context.keys()) == {"request"}  # type: ignore
+
+
+def test_template_response_does_not_mutate_context(tmp_path: Path, test_client_factory: TestClientFactory) -> None:
+    path = tmp_path / "index.html"
+    path.write_text("{{ title }} {{ user }}")
+    shared_context = {"title": "Home"}
+
+    def homepage(request: Request) -> Response:
+        return templates.TemplateResponse(request, "index.html", shared_context)
+
+    templates = Jinja2Templates(
+        directory=tmp_path,
+        context_processors=[lambda request: {"user": "alice"}],
+    )
+    app = Starlette(routes=[Route("/", endpoint=homepage)])
+
+    client = test_client_factory(app)
+    response = client.get("/")
+    assert response.text == "Home alice"
+    assert shared_context == {"title": "Home"}

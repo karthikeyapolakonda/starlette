@@ -139,7 +139,7 @@ class Jinja2Templates:
         Returns:
             An HTML response with the rendered template content.
         """
-        context = context or {}
+        context = context.copy() if context is not None else {}
 
         context.setdefault("request", request)
         for context_processor in self.context_processors:
